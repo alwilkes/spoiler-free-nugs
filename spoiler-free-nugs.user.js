@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Spoiler Free Nugs
 // @namespace    spoiler-free-nugs
-// @version      0.1.1
+// @version      0.1.3
 // @description  Stream Nugs.net shows without seeing setlists, song titles, or track lengths until you choose to.
 // @match        *://play.nugs.net/*
 // @run-at       document-start
@@ -204,11 +204,11 @@ html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="set-summary
 /* Skip, prev, next, and play will stay usable. */
 
 /* Fixture fallback. On Nugs the control will copy .app-button and will sit in .playback-controls. */
-#sfn-reveal-toggle:not(.app-button),
-#sfn-enable-toggle:not(.app-button) {
+#sfn-reveal-toggle:not(.app-button) {
   position: fixed;
   z-index: 2147483646;
   right: 16px;
+  bottom: 16px;
   border: 1px solid #2f6b4f;
   background: #123526;
   color: #e8f5ee;
@@ -219,21 +219,11 @@ html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="set-summary
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
-#sfn-reveal-toggle:not(.app-button) {
-  bottom: 116px;
-}
-
-#sfn-enable-toggle:not(.app-button) {
-  bottom: 16px;
-}
-
-#sfn-reveal-toggle:not(.app-button):hover,
-#sfn-enable-toggle:not(.app-button):hover {
+#sfn-reveal-toggle:not(.app-button):hover {
   background: #1a5c3a;
 }
 
-#sfn-reveal-toggle:not(.app-button):focus-visible,
-#sfn-enable-toggle:not(.app-button):focus-visible {
+#sfn-reveal-toggle:not(.app-button):focus-visible {
   outline: 2px solid #7dcea0;
   outline-offset: 2px;
 }
@@ -256,16 +246,41 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
   const STORAGE_KEY = "sfn.spoilerModeOn";
   const ENABLED_KEY = "sfn.enabled";
   const PREVIEW_KEY = "sfn.preview";
+  const VERSION_KEY = "sfn.version";
+  const VERSION = "0.1.3";
   const DEFAULT_SPOILER_ON = true;
   const TOGGLE_ID = "sfn-reveal-toggle";
-  const ENABLE_ID = "sfn-enable-toggle";
   const FAIL_ID = "sfn-fail-cover";
   const OUTLINE_BUTTON =
-    ".app-button[class*='_outline_']:not(#" + TOGGLE_ID + "):not(#" + ENABLE_ID + ")";
+    ".app-button[class*='_outline_']:not(#" + TOGGLE_ID + ")";
 
   let applying = false;
-  let enabled = readBool(ENABLED_KEY, true);
+  let enabled = enabledForThisVersion();
   let previewCover = readBool(PREVIEW_KEY, false);
+
+  function readStoredVersion() {
+    try {
+      return localStorage.getItem(VERSION_KEY);
+    } catch {
+      return VERSION;
+    }
+  }
+
+  function noteVersion() {
+    try {
+      localStorage.setItem(VERSION_KEY, VERSION);
+    } catch (err) {
+      console.error("[sfn] could not store setting", err);
+    }
+  }
+
+  /* A script update will turn the mask back on. The same version will leave Turn mask off in place. */
+  function enabledForThisVersion() {
+    if (readStoredVersion() === VERSION) return readBool(ENABLED_KEY, true);
+    writeBool(ENABLED_KEY, true);
+    noteVersion();
+    return true;
+  }
 
   function readBool(key, fallback) {
     try {
@@ -617,19 +632,40 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
     btn.textContent = kept;
   }
 
+  function mountToggle(btn, parent) {
+    if (btn.parentElement !== parent) parent.appendChild(btn);
+  }
+
+  function showCornerToggle(btn) {
+    stripAppButton(btn);
+    btn.hidden = false;
+    mountToggle(btn, document.body || document.documentElement);
+  }
+
+  /**
+   * Will put the control in .playback-controls once an outline .app-button exists to copy.
+   * On a live show, the button stays hidden until that row exists.
+   * Fixtures have no player chrome, so they will keep the corner button.
+   */
   function placeToggle(btn) {
     const template = document.querySelector(OUTLINE_BUTTON);
     const row = document.querySelector(".playback-controls");
 
-    if (!template || !row) {
-      stripAppButton(btn);
-      const parent = document.body || document.documentElement;
-      if (btn.parentElement !== parent) parent.appendChild(btn);
+    if (template && row && applyAppButtonChrome(btn, template)) {
+      btn.hidden = false;
+      mountToggle(btn, row);
       return;
     }
 
-    applyAppButtonChrome(btn, template);
-    if (btn.parentElement !== row) row.appendChild(btn);
+    const fixture = document.documentElement.hasAttribute("data-sfn-surface");
+    if (fixture) {
+      showCornerToggle(btn);
+      return;
+    }
+
+    stripAppButton(btn);
+    btn.hidden = true;
+    mountToggle(btn, document.body || document.documentElement);
   }
 
   function setButtonLabel(btn, label) {
@@ -726,7 +762,7 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
 
     const copy = document.createElement("p");
     copy.textContent =
-      "This page doesn't match what Spoiler Free Nugs knows how to mask. Turn the mask off to keep browsing. Turn it back on from the button on the page.";
+      "This page doesn't match what Spoiler Free Nugs knows how to mask. Turn the mask off to keep browsing. It will turn back on when the script updates.";
 
     const off = document.createElement("button");
     off.type = "button";
@@ -784,28 +820,6 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
     }, 700);
   }
 
-  function ensureEnableToggle() {
-    let btn = document.getElementById(ENABLE_ID);
-    if (enabled) {
-      btn?.remove();
-      return;
-    }
-    if (!btn) {
-      btn = document.createElement("button");
-      btn.id = ENABLE_ID;
-      btn.type = "button";
-      btn.textContent = "Turn mask on";
-      btn.title = "Hide track titles, durations, and setlist";
-      btn.addEventListener("click", () => {
-        enabled = true;
-        writeBool(ENABLED_KEY, true);
-        applyState(readBool(STORAGE_KEY, DEFAULT_SPOILER_ON));
-      });
-    }
-    placeToggle(btn);
-    setButtonLabel(btn, "Turn mask on");
-  }
-
   function currentSpoilerOn() {
     return document.documentElement.getAttribute("data-sfn-spoiler") !== "off";
   }
@@ -821,7 +835,6 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
     applyPlaceholders();
     syncMediaSession(spoilerOn);
     ensureToggle(spoilerOn);
-    ensureEnableToggle();
     ensureFailCover();
   }
 
@@ -835,7 +848,6 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
         setAttr(root, "data-sfn-spoiler", "off");
         publishScope();
         document.getElementById(TOGGLE_ID)?.remove();
-        ensureEnableToggle();
         ensureFailCover();
         return;
       }
@@ -862,10 +874,7 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
         }
         // Will ignore DOM writes from this pass. A later page change will schedule another.
         try {
-          if (!enabled) {
-            ensureEnableToggle();
-            return;
-          }
+          if (!enabled) return;
           paint(currentSpoilerOn(), publishScope());
         } finally {
           scheduled = false;

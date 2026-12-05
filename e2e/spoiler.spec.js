@@ -130,6 +130,51 @@ test.describe("Spoiler Free Nugs — player/show masking", () => {
     await expect(nowPlaying).toHaveCSS("color", "rgba(0, 0, 0, 0)");
   });
 
+  test("does not show the corner reveal button while a show page is still loading", async ({
+    page,
+  }) => {
+    await page.route("**/release/42", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "text/html",
+        body: "<!doctype html><html><head><title>Show</title></head><body></body></html>",
+      });
+    });
+
+    await page.goto("http://127.0.0.1:4173/release/42", {
+      waitUntil: "domcontentloaded",
+    });
+    await waitForScript(page);
+
+    const toggle = page.locator("#sfn-reveal-toggle");
+    await expect(toggle).toBeHidden();
+
+    await page.evaluate(() => {
+      const row = document.createElement("div");
+      row.className = "playback-controls";
+      const outline = document.createElement("button");
+      outline.className = "app-button _outline_test";
+      outline.type = "button";
+      const content = document.createElement("span");
+      content.className = "button-content _c";
+      const text = document.createElement("span");
+      text.className = "button-text _t";
+      text.textContent = "Play";
+      outline.append(content, text);
+      row.append(outline);
+      document.body.append(row);
+    });
+
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveClass(/app-button/);
+    await expect(toggle).toHaveText("Reveal spoilers");
+    await expect(toggle).toHaveCSS("position", "static");
+    const inRow = await toggle.evaluate((el) =>
+      el.parentElement?.classList.contains("playback-controls")
+    );
+    expect(inRow).toBe(true);
+  });
+
   test("does not mask library / browse surfaces", async ({ page }) => {
     await page.goto(LIBRARY_URL, { waitUntil: "domcontentloaded" });
     await waitForScript(page);
@@ -171,16 +216,21 @@ test.describe("Spoiler Free Nugs — player/show masking", () => {
     await page.locator("#sfn-fail-off").click();
     await expect(cover).toHaveCount(0);
     await expect(page.locator("html")).toHaveAttribute("data-sfn-enabled", "off");
+    await expect(page.locator("#sfn-enable-toggle")).toHaveCount(0);
     await expect(page.locator("#leak")).toBeVisible();
     await expect(page.locator("#leak")).toContainText("Tweezer");
 
-    const turnOn = page.locator("#sfn-enable-toggle");
-    await expect(turnOn).toBeVisible();
-    await expect(turnOn).toHaveText("Turn mask on");
-    await turnOn.click();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await waitForScript(page);
+    await expect(page.locator("html")).toHaveAttribute("data-sfn-enabled", "off");
+    await expect(cover).toHaveCount(0);
+
+    await page.evaluate(() => localStorage.setItem("sfn.version", "0.0.0"));
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await waitForScript(page);
     await expect(cover).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-sfn-enabled", "on");
-    await expect(turnOn).toHaveCount(0);
+    await expect(page.locator("#sfn-enable-toggle")).toHaveCount(0);
   });
 
   test("remembers the reveal choice in this tab and others", async ({ page }) => {

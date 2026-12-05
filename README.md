@@ -24,9 +24,9 @@ Library, search, and browse pages will stay readable. The player bar at the bott
 
 A **Reveal spoilers** button sits next to Play. Click that button again to hide the titles. The browser will remember your choice.
 
-If a show page doesn't match the pages this script knows how to mask (i.e, if Nugs pushes an update), the script will cover the page to avoid spoilers. **Turn mask off** is the only button on that cover. After you turn the mask off, **Turn mask on** appears on the page. Option-Shift-P previews the cover. Esc closes the preview.
+If a show page doesn't match the pages this script knows how to mask (i.e, if Nugs pushes an update), the script will cover the page to avoid spoilers. **Turn mask off** is the only button on that cover. That choice sticks until the next script update, which turns the mask back on. Option-Shift-P previews the cover. Esc closes the preview.
 
-The script stores its settings in `localStorage` on play.nugs.net: whether spoilers are hidden, whether the mask is on, and whether you are previewing the cover.
+The script stores its settings in `localStorage` on play.nugs.net: whether spoilers are hidden, whether the mask is on, which script version last ran, and whether you are previewing the cover.
 
 ## Development
 
