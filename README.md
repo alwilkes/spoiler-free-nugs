@@ -10,11 +10,11 @@ Yes, this was written using AI. What are we, farmers?!
 
 You need [Tampermonkey](https://www.tampermonkey.net/). (On Safari, Tampermonkey is an App Store app. It might work in UserScripts too.)
 
-Open [spoiler-free-nugs.user.js](https://raw.githubusercontent.com/alwilkes/spoiler-free-nugs/main/spoiler-free-nugs.user.js). Tampermonkey will ask to install the script.
+Install the script from its [Greasy Fork page](https://greasyfork.org/en/scripts/609117-spoiler-free-nugs).
 
 On Chrome, turn on Developer mode at chrome://extensions so Tampermonkey can run it.
 
-Then open a show on play.nugs.net. Tampermonkey will check that same file for a newer version.
+Then open a show on play.nugs.net. Tampermonkey will take updates from Greasy Fork.
 
 ## On a show page
 
