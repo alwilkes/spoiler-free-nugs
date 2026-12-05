@@ -1,0 +1,15 @@
+{
+  "name": "spoiler-free-nugs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser extension that hides Nugs show spoilers until you reveal them.",
+  "scripts": {
+    "test:e2e": "xvfb-run -a playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "fixtures": "npx --yes serve fixtures -l 4173 --no-port-switching",
+    "postinstall": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

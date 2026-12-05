@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-sfn-surface="player-show">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nugs-like Player Fixture — Spoiler Free Nugs</title>
+    <style>
+      :root {
+        --bg: #121212;
+        --panel: #1c1c1c;
+        --fg: #f2f2f2;
+        --muted: #a0a0a0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font: 15px/1.4 system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+      }
+      .layout {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 24px 16px 96px;
+      }
+      .player {
+        display: grid;
+        grid-template-columns: 160px 1fr;
+        gap: 20px;
+        background: var(--panel);
+        padding: 16px;
+        border-radius: 12px;
+      }
+      .art {
+        width: 160px;
+        height: 160px;
+        background: linear-gradient(145deg, #345, #123);
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        color: #9ab;
+        font-size: 12px;
+      }
+      .art img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 8px;
+      }
+      .now-playing .label {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .now-playing h1 {
+        margin: 4px 0 12px;
+        font-size: 20px;
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .controls button {
+        border: 1px solid #444;
+        background: #2a2a2a;
+        color: var(--fg);
+        border-radius: 6px;
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+      .scrubber {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 8px;
+        align-items: center;
+      }
+      .bar {
+        position: relative;
+        height: 8px;
+        background: #333;
+        border-radius: 999px;
+        overflow: visible;
+      }
+      .bar .fill {
+        width: 35%;
+        height: 100%;
+        background: #6c9;
+        border-radius: 999px;
+      }
+      .markers {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .markers span {
+        position: absolute;
+        top: -3px;
+        width: 2px;
+        height: 14px;
+        background: #fff8;
+      }
+      .setlist {
+        margin-top: 24px;
+        background: var(--panel);
+        border-radius: 12px;
+        padding: 8px 0;
+      }
+      .setlist h2 {
+        margin: 0;
+        padding: 12px 16px 8px;
+        font-size: 16px;
+      }
+      .track {
+        display: grid;
+        grid-template-columns: 40px 1fr auto;
+        gap: 12px;
+        padding: 10px 16px;
+        border-top: 1px solid #2a2a2a;
+        align-items: center;
+      }
+      .track-num {
+        color: var(--muted);
+      }
+      .duration {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <section class="player sfn-player" data-sfn="player" aria-label="Active player">
+        <div class="art" data-sfn="album-art" aria-label="Album art">
+          <img
+            alt="Show artwork"
+            width="160"
+            height="160"
+            src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Crect fill='%23334555' width='160' height='160'/%3E%3Ctext x='50%25' y='50%25' fill='%2399aabb' font-size='14' text-anchor='middle' dy='.3em'%3EART%3C/text%3E%3C/svg%3E"
+          />
+        </div>
+        <div class="now-playing">
+          <div class="label">Now playing</div>
+          <h1
+            class="sfn-track-title"
+            data-sfn="track-title"
+            data-sfn-track-index="3"
+          >
+            Tweezer
+          </h1>
+          <div class="controls" aria-label="Playback controls">
+            <button type="button" data-sfn="prev" data-testid="prev">Prev</button>
+            <button type="button" data-sfn="play" data-testid="play">Play</button>
+            <button type="button" data-sfn="next" data-testid="next">Next</button>
+            <button type="button" data-sfn="skip" data-testid="skip">Skip</button>
+          </div>
+          <div class="scrubber" aria-label="Progress">
+            <span data-sfn="time-position" class="sfn-time-position">12:04</span>
+            <div class="bar">
+              <div class="fill"></div>
+              <div
+                class="markers sfn-scrubber-markers"
+                data-sfn="scrubber-markers"
+                aria-hidden="true"
+              >
+                <span style="left: 18%"></span>
+                <span style="left: 47%"></span>
+                <span style="left: 72%"></span>
+              </div>
+            </div>
+            <span data-sfn="time-total" class="sfn-time-total">34:18</span>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="setlist sfn-setlist set"
+        data-sfn="setlist"
+        aria-label="Setlist"
+      >
+        <h2>Setlist</h2>
+        <div class="track">
+          <span class="track-num">1</span>
+          <span class="sfn-track-title" data-sfn="track-title" data-sfn-track-index="1"
+            >Sample in a Jar</span
+          >
+          <span class="duration sfn-track-duration" data-sfn="track-duration"
+            >5:42</span
+          >
+        </div>
+        <div class="track">
+          <span class="track-num">2</span>
+          <span class="sfn-track-title" data-sfn="track-title" data-sfn-track-index="2"
+            >The Moma Dance</span
+          >
+          <span class="duration sfn-track-duration" data-sfn="track-duration"
+            >9:11</span
+          >
+        </div>
+        <div class="track">
+          <span class="track-num">3</span>
+          <span class="sfn-track-title" data-sfn="track-title" data-sfn-track-index="3"
+            >Tweezer</span
+          >
+          <span class="duration sfn-track-duration" data-sfn="track-duration"
+            >18:03</span
+          >
+        </div>
+        <div class="track">
+          <span class="track-num">4</span>
+          <span class="sfn-track-title" data-sfn="track-title" data-sfn-track-index="4"
+            >Slave to the Traffic Light</span
+          >
+          <span class="duration sfn-track-duration" data-sfn="track-duration"
+            >11:27</span
+          >
+        </div>
+        <div data-testid="set-summary">4 songs, 21 min</div>
+      </section>
+      <aside>
+        <div class="song-card" data-index="2" title="Tweezer">
+          <div class="serif">Tweezer</div>
+          <div class="song-time">12:04</div>
+        </div>
+      </aside>
+    </div>
+  </body>
+</html>

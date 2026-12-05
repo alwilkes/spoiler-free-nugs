@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spoiler Free Nugs</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="panel">
+      <h1>Spoiler Free Nugs</h1>
+      <p class="status" id="status">Loading…</p>
+      <button type="button" id="toggle" class="toggle">Toggle</button>
+      <button type="button" id="preview" class="preview" hidden>
+        Show failure screen
+      </button>
+      <p class="hint">
+        Spoiler mode defaults ON for player and show/setlist views. Library and
+        search are never masked. Option-Shift-M shows the failure screen so its
+        styles can be checked. Esc closes that preview.
+      </p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

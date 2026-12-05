@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Spoiler Free Nugs",
+  "version": "0.1.0",
+  "description": "Stream Nugs.net shows without seeing setlists, song titles, or track lengths until you choose to.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Spoiler Free Nugs — spoilers hidden (click to reveal)",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "permissions": ["storage"],
+  "host_permissions": ["*://play.nugs.net/*"],
+  "content_scripts": [
+    {
+      "matches": ["*://play.nugs.net/*"],
+      "js": ["content/content.js"],
+      "css": ["content/spoiler.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "spoiler-free-nugs@local",
+      "strict_min_version": "121.0"
+    }
+  }
+}
