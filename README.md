@@ -10,12 +10,11 @@ Yes, this was written using AI. What are we, farmers?!
 
 You need [Tampermonkey](https://www.tampermonkey.net/). (On Safari, Tampermonkey is an App Store app. It might work in UserScripts too.)
 
-1. Download this repo (Code → Download ZIP) and unzip it.
-2. In Tampermonkey, create a new script, paste in `spoiler-free-nugs.user.js`, and save.
+Open [spoiler-free-nugs.user.js](https://raw.githubusercontent.com/alwilkes/spoiler-free-nugs/main/spoiler-free-nugs.user.js). Tampermonkey will ask to install the script.
 
-Then open a show on play.nugs.net.
+On Chrome, turn on Developer mode at chrome://extensions so Tampermonkey can run it.
 
-Set Tampermonkey's update check to `https://raw.githubusercontent.com/alwilkes/spoiler-free-nugs/main/spoiler-free-nugs.user.js` to get updates.
+Then open a show on play.nugs.net. Tampermonkey will check that same file for a newer version.
 
 ## On a show page
 

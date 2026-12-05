@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Spoiler Free Nugs
 // @namespace    spoiler-free-nugs
-// @version      0.1.0
+// @version      0.1.1
 // @description  Stream Nugs.net shows without seeing setlists, song titles, or track lengths until you choose to.
 // @match        *://play.nugs.net/*
 // @run-at       document-start
@@ -11,10 +11,10 @@
 // ==/UserScript==
 
 /**
- * Spoiler Free Nugs
- * Masks spoiler surfaces on the active player and show pages.
- * Library, search, and browse stay readable.
- * Settings are stored in localStorage for play.nugs.net.
+ * Spoiler Free Nugs.
+ * Will mask spoiler surfaces on the active player and show pages.
+ * Library, search, and browse will stay readable.
+ * Will store settings in localStorage for play.nugs.net.
  */
 
 (() => {
@@ -23,13 +23,15 @@
 
   const STYLE = `
 /**
- * Spoiler Free Nugs — masking styles
- * Applied only when <html data-sfn-spoiler="on" data-sfn-scope="player-show">.
- * Prefer CSS/attribute masking so playback controls stay in the DOM.
+ * Masking styles.
+ * Show-page rules will require data-sfn-spoiler="on" and data-sfn-scope="player-show".
+ * The player bar will stay masked on other pages. Controls will stay in the DOM.
  */
 
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="track-title"],
-html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-track-title {
+html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-track-title,
+html[data-sfn-spoiler="on"] .audio-player [data-sfn="track-title"],
+html[data-sfn-spoiler="on"] .song-card [data-sfn="track-title"] {
   color: transparent !important;
   text-shadow: none !important;
   -webkit-user-select: none !important;
@@ -38,9 +40,10 @@ html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-track-title {
 }
 
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="track-title"]::after,
-html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-track-title::after {
+html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-track-title::after,
+html[data-sfn-spoiler="on"] .audio-player [data-sfn="track-title"]::after,
+html[data-sfn-spoiler="on"] .song-card [data-sfn="track-title"]::after {
   content: attr(data-sfn-placeholder);
-  color: #9aa3af;
   position: absolute;
   inset: 0;
   display: flex;
@@ -51,25 +54,42 @@ html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-track-title::afte
   text-overflow: ellipsis;
 }
 
+html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="track-title"]::after,
+html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-track-title::after,
+html[data-sfn-spoiler="on"] .audio-player [data-sfn="track-title"]::after {
+  color: #9aa3af;
+}
+
+html[data-sfn-spoiler="on"] .song-card [data-sfn="track-title"]::after {
+  color: #808080;
+}
+
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="track-duration"],
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-track-duration,
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="time-total"],
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-time-total,
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="time-remaining"],
-html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-time-remaining {
+html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-time-remaining,
+html[data-sfn-spoiler="on"] .audio-player [data-sfn="time-total"],
+html[data-sfn-spoiler="on"] .audio-player [data-sfn="time-remaining"],
+html[data-sfn-spoiler="on"] .audio-player [data-sfn="track-duration"],
+html[data-sfn-spoiler="on"] .song-card [data-sfn="track-duration"] {
   visibility: hidden !important;
   -webkit-user-select: none !important;
   user-select: none !important;
 }
 
-/* Hide the proportional scrubber. Elapsed time stays, centered in that slot. */
-html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .scrubber {
+/* Will hide the scrubber. Elapsed time will stay centered in that slot. */
+html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .scrubber,
+html[data-sfn-spoiler="on"] .audio-player .player-progress-indicators {
   position: relative;
 }
 
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .scrubber .bar,
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="scrubber-markers"],
-html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-scrubber-markers {
+html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-scrubber-markers,
+html[data-sfn-spoiler="on"] .audio-player .player-seek-bar,
+html[data-sfn-spoiler="on"] .audio-player [data-sfn="scrubber-markers"] {
   visibility: hidden !important;
   pointer-events: none !important;
 }
@@ -82,68 +102,6 @@ html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] .sfn-time-position {
   text-align: center;
 }
 
-/* Active player stays masked on library/search/home as well. Result lists are not tagged. */
-html[data-sfn-spoiler="on"] .audio-player [data-sfn="track-title"] {
-  color: transparent !important;
-  text-shadow: none !important;
-  -webkit-user-select: none !important;
-  user-select: none !important;
-  position: relative;
-}
-
-html[data-sfn-spoiler="on"] .audio-player [data-sfn="track-title"]::after {
-  content: attr(data-sfn-placeholder);
-  color: #9aa3af;
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  pointer-events: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-html[data-sfn-spoiler="on"] .audio-player [data-sfn="time-total"],
-html[data-sfn-spoiler="on"] .audio-player [data-sfn="time-remaining"],
-html[data-sfn-spoiler="on"] .audio-player [data-sfn="track-duration"],
-html[data-sfn-spoiler="on"] .song-card [data-sfn="track-duration"] {
-  visibility: hidden !important;
-  -webkit-user-select: none !important;
-  user-select: none !important;
-}
-
-html[data-sfn-spoiler="on"] .song-card [data-sfn="track-title"] {
-  color: transparent !important;
-  text-shadow: none !important;
-  -webkit-user-select: none !important;
-  user-select: none !important;
-  position: relative;
-}
-
-html[data-sfn-spoiler="on"] .song-card [data-sfn="track-title"]::after {
-  content: attr(data-sfn-placeholder);
-  color: #808080;
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  pointer-events: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-html[data-sfn-spoiler="on"] .audio-player .player-progress-indicators {
-  position: relative;
-}
-
-html[data-sfn-spoiler="on"] .audio-player .player-seek-bar,
-html[data-sfn-spoiler="on"] .audio-player [data-sfn="scrubber-markers"] {
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-
 html[data-sfn-spoiler="on"] .audio-player .player-time-current {
   position: absolute !important;
   left: 0 !important;
@@ -153,7 +111,7 @@ html[data-sfn-spoiler="on"] .audio-player .player-time-current {
   text-align: center !important;
 }
 
-/* Show notes name songs in prose. Hide the text; the track list uses Track N instead. */
+/* Will hide show notes. Those notes will name songs in prose, so the track list will use Track N. */
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="show-notes"],
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="show-notes"] *,
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="review"],
@@ -163,12 +121,12 @@ html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="review"] * 
   user-select: none !important;
 }
 
-/* Set footers like "4 songs, 21 min" give away set length. */
+/* Will hide set footers such as "4 songs, 21 min". */
 html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="set-summary"] {
   display: none !important;
 }
 
-/* Full-page stop. Type and buttons follow the Nugs player: Stag, #101010, purple primary, white outline. */
+/* Will cover the page when masking fails. Type and buttons will follow the Nugs player: Stag, #101010, purple primary, white outline. */
 #sfn-fail-cover {
   position: fixed;
   inset: 0;
@@ -217,7 +175,7 @@ html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="set-summary
   gap: 16px;
 }
 
-/* Used when the page has no .app-button to copy. On Nugs the buttons reuse those classes. */
+/* Will apply when the page has no .app-button to copy. On Nugs the buttons will reuse those classes. */
 #sfn-fail-cover button:not(.app-button) {
   height: 44px;
   padding: 0 24px;
@@ -242,15 +200,15 @@ html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="set-summary
   outline-offset: 2px;
 }
 
-/* Album / show art intentionally unmasked (v1). */
-/* Skip / prev / next / play stay usable — do not disable controls. */
+/* Album and show art will stay unmasked. */
+/* Skip, prev, next, and play will stay usable. */
 
-/* Fixture fallback. On Nugs the control copies .app-button and sits in .playback-controls. */
-#sfn-reveal-toggle:not(.app-button) {
+/* Fixture fallback. On Nugs the control will copy .app-button and will sit in .playback-controls. */
+#sfn-reveal-toggle:not(.app-button),
+#sfn-enable-toggle:not(.app-button) {
   position: fixed;
   z-index: 2147483646;
   right: 16px;
-  bottom: 116px;
   border: 1px solid #2f6b4f;
   background: #123526;
   color: #e8f5ee;
@@ -261,41 +219,27 @@ html[data-sfn-spoiler="on"][data-sfn-scope="player-show"] [data-sfn="set-summary
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
-#sfn-reveal-toggle:not(.app-button):hover {
+#sfn-reveal-toggle:not(.app-button) {
+  bottom: 116px;
+}
+
+#sfn-enable-toggle:not(.app-button) {
+  bottom: 16px;
+}
+
+#sfn-reveal-toggle:not(.app-button):hover,
+#sfn-enable-toggle:not(.app-button):hover {
   background: #1a5c3a;
 }
 
-#sfn-reveal-toggle:not(.app-button):focus-visible {
+#sfn-reveal-toggle:not(.app-button):focus-visible,
+#sfn-enable-toggle:not(.app-button):focus-visible {
   outline: 2px solid #7dcea0;
   outline-offset: 2px;
 }
 
 html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
   display: none;
-}
-
-#sfn-enable-toggle:not(.app-button) {
-  position: fixed;
-  z-index: 2147483646;
-  right: 16px;
-  bottom: 16px;
-  border: 1px solid #2f6b4f;
-  background: #123526;
-  color: #e8f5ee;
-  font: 600 13px/1.2 system-ui, sans-serif;
-  padding: 10px 14px;
-  border-radius: 8px;
-  cursor: pointer;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-}
-
-#sfn-enable-toggle:not(.app-button):hover {
-  background: #1a5c3a;
-}
-
-#sfn-enable-toggle:not(.app-button):focus-visible {
-  outline: 2px solid #7dcea0;
-  outline-offset: 2px;
 }
 
 `;
@@ -316,6 +260,8 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
   const TOGGLE_ID = "sfn-reveal-toggle";
   const ENABLE_ID = "sfn-enable-toggle";
   const FAIL_ID = "sfn-fail-cover";
+  const OUTLINE_BUTTON =
+    ".app-button[class*='_outline_']:not(#" + TOGGLE_ID + "):not(#" + ENABLE_ID + ")";
 
   let applying = false;
   let enabled = readBool(ENABLED_KEY, true);
@@ -339,10 +285,26 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
     }
   }
 
+  function setAttr(el, name, value) {
+    if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+  }
+
+  function stashAttr(el, name, stash, hide) {
+    if (hide) {
+      const value = el.getAttribute(name);
+      if (value && !el.hasAttribute(stash)) el.setAttribute(stash, value);
+      el.removeAttribute(name);
+      return;
+    }
+    if (!el.hasAttribute(stash)) return;
+    el.setAttribute(name, el.getAttribute(stash));
+    el.removeAttribute(stash);
+  }
+
   /**
-   * Page-scope detection.
-   * - Fixtures: data-sfn-surface on <html> or <body>
-   * - Live Nugs (heuristic): show/player routes, not library/search/browse
+   * Will detect the page scope.
+   * Fixtures will set data-sfn-surface on html or body.
+   * Live Nugs will use show and player routes and will skip library, search, and browse.
    */
   function detectScope() {
     const marked =
@@ -367,8 +329,8 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
       return "out-of-scope";
     }
 
-    // Live Nugs show pages are /release/:id and /livestream/:id (not /show).
-    // /live matches /livestream as well. Home, library, browse, and search stay out.
+    // Live show pages will use /release/:id and /livestream/:id.
+    // /live will match /livestream too. Home, library, browse, and search will stay out.
     if (
       /\/release\/\d+/.test(path) ||
       /\/livestream\/\d+/.test(path) ||
@@ -385,21 +347,29 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
       return "player-show";
     }
 
-    // Default for unknown nugs pages: do not mask (safer for library-like surfaces)
+    // Unknown Nugs pages will stay unmasked.
     return "out-of-scope";
   }
 
+  function publishScope() {
+    const scope = detectScope();
+    setAttr(document.documentElement, "data-sfn-scope", scope);
+    return scope;
+  }
+
   function setRole(el, role) {
-    if (!el) return;
-    if (el.getAttribute("data-sfn") !== role) el.setAttribute("data-sfn", role);
+    if (el) setAttr(el, "data-sfn", role);
+  }
+
+  function clearAria(el) {
+    if (el.getAttribute("data-sfn-aria") !== "1") return;
+    el.removeAttribute("aria-hidden");
+    el.removeAttribute("data-sfn-aria");
   }
 
   function clearRole(el) {
     if (!el || !el.hasAttribute("data-sfn")) return;
-    if (el.getAttribute("data-sfn-aria") === "1") {
-      el.removeAttribute("aria-hidden");
-      el.removeAttribute("data-sfn-aria");
-    }
+    clearAria(el);
     el.removeAttribute("data-sfn");
     el.removeAttribute("data-sfn-placeholder");
     el.removeAttribute("data-sfn-track-index");
@@ -424,10 +394,7 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
       el.setAttribute("data-sfn-aria", "1");
       return;
     }
-    if (el.getAttribute("data-sfn-aria") === "1") {
-      el.removeAttribute("aria-hidden");
-      el.removeAttribute("data-sfn-aria");
-    }
+    clearAria(el);
   }
 
   function maskRowName(card, label, spoilerOn) {
@@ -437,10 +404,7 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
         card.setAttribute("data-sfn-labelledby", labelledby);
       }
       if (!card.hasAttribute("data-sfn-labelledby")) return;
-      const name = `Track ${label}`;
-      if (card.getAttribute("aria-label") !== name) {
-        card.setAttribute("aria-label", name);
-      }
+      setAttr(card, "aria-label", `Track ${label}`);
       card.removeAttribute("aria-labelledby");
       return;
     }
@@ -448,20 +412,6 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
     card.setAttribute("aria-labelledby", card.getAttribute("data-sfn-labelledby"));
     card.removeAttribute("data-sfn-labelledby");
     card.removeAttribute("aria-label");
-  }
-
-  function maskDurationLabel(el, spoilerOn) {
-    if (spoilerOn) {
-      const label = el.getAttribute("aria-label");
-      if (label && !el.hasAttribute("data-sfn-aria-label")) {
-        el.setAttribute("data-sfn-aria-label", label);
-      }
-      el.removeAttribute("aria-label");
-      return;
-    }
-    if (!el.hasAttribute("data-sfn-aria-label")) return;
-    el.setAttribute("aria-label", el.getAttribute("data-sfn-aria-label"));
-    el.removeAttribute("data-sfn-aria-label");
   }
 
   function markReviews(spoilerOn) {
@@ -493,7 +443,7 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
       try {
         session.metadata = new MediaMetadata(savedMedia);
       } catch {
-        // Metadata can be unset while the player is idle.
+        // The idle player will have no metadata.
       }
       savedMedia = null;
       return;
@@ -525,39 +475,39 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
         artwork: savedMedia.artwork,
       });
     } catch {
-      // Ignore if this world cannot write the session.
+      // This world will not write the session.
     }
   }
 
   function syncTooltip(el, spoilerOn) {
     if (!el) return;
     if (spoilerOn) {
-      if (el.hasAttribute("title")) {
-        const next = el.getAttribute("title");
-        if (next && el.getAttribute("data-sfn-title") !== next) {
-          el.setAttribute("data-sfn-title", next);
-        }
-        el.removeAttribute("title");
-      }
+      const next = el.getAttribute("title");
+      if (next) setAttr(el, "data-sfn-title", next);
+      if (el.hasAttribute("title")) el.removeAttribute("title");
       return;
     }
-    if (el.hasAttribute("data-sfn-title")) {
-      const saved = el.getAttribute("data-sfn-title");
-      const text = (el.textContent || "").trim();
-      if (!text || text.includes(saved)) el.setAttribute("title", saved);
-      el.removeAttribute("data-sfn-title");
-    }
+    if (!el.hasAttribute("data-sfn-title")) return;
+    const saved = el.getAttribute("data-sfn-title");
+    const text = (el.textContent || "").trim();
+    if (!text || text.includes(saved)) el.setAttribute("title", saved);
+    el.removeAttribute("data-sfn-title");
+  }
+
+  function tagTitle(el, label, spoilerOn) {
+    setRole(el, "track-title");
+    if (label) setAttr(el, "data-sfn-track-index", label);
+    syncTooltip(el, spoilerOn);
   }
 
   /**
-   * Tag the live player + show DOM. Stable class tokens (not CSS-module hashes):
+   * Will tag the live player and show DOM.
+   * Will use stable class tokens, not CSS-module hashes:
    * .set, .track-item, .note, .audio-player, #player-title, .player-time-remaining.
-   * Album art (.cover-image, .player-cover-image) and prev/next are left alone.
-   * The mini player stays in scope on library/search; those result lists do not.
+   * Will leave album art (.cover-image, .player-cover-image) and prev/next alone.
+   * The mini player will stay in scope on library and search. Those result lists will stay out of scope.
    */
-  function markLiveSurfaces(spoilerOn) {
-    const show = detectScope() === "player-show";
-
+  function markLiveSurfaces(spoilerOn, show) {
     if (show) {
       document.querySelectorAll(".set div, .set p, .set span").forEach((el) => {
         if (el.children.length) return;
@@ -568,20 +518,14 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
       document.querySelectorAll(".track-item").forEach((card, index) => {
         const title = card.querySelector(".serif");
         const label = trackLabel(card, index + 1);
-        if (title) {
-          setRole(title, "track-title");
-          if (title.getAttribute("data-sfn-track-index") !== label) {
-            title.setAttribute("data-sfn-track-index", label);
-          }
-          syncTooltip(title, spoilerOn);
-        }
+        if (title) tagTitle(title, label, spoilerOn);
         maskRowName(card, label, spoilerOn);
         const duration = card.querySelector(
           '[aria-label^="Duration time"], [data-sfn="track-duration"]'
         );
         if (duration) {
           setRole(duration, "track-duration");
-          maskDurationLabel(duration, spoilerOn);
+          stashAttr(duration, "aria-label", "data-sfn-aria-label", spoilerOn);
         }
       });
 
@@ -603,16 +547,11 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
     document.querySelectorAll(".song-card").forEach((card) => {
       const title = card.querySelector(".serif");
       if (title) {
-        setRole(title, "track-title");
         const match = document.getElementById(card.getAttribute("data-id") || "");
         const fromSet = match
           ?.querySelector("[data-sfn-track-index]")
           ?.getAttribute("data-sfn-track-index");
-        const n = fromSet || card.getAttribute("data-index") || "";
-        if (n && title.getAttribute("data-sfn-track-index") !== n) {
-          title.setAttribute("data-sfn-track-index", n);
-        }
-        syncTooltip(title, spoilerOn);
+        tagTitle(title, fromSet || card.getAttribute("data-index") || "", spoilerOn);
       }
       syncTooltip(card, spoilerOn);
       const time = card.querySelector(".song-time");
@@ -624,15 +563,11 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
 
     const playerTitle = player.querySelector("#player-title, .player-title");
     if (playerTitle) {
-      setRole(playerTitle, "track-title");
       const active = document.querySelector('.track-item[class*="_active_"]');
       const label = active
         ? trackLabel(active, 1)
         : playerTitle.getAttribute("data-sfn-track-index") || "";
-      if (label && playerTitle.getAttribute("data-sfn-track-index") !== label) {
-        playerTitle.setAttribute("data-sfn-track-index", label);
-      }
-      syncTooltip(playerTitle, spoilerOn);
+      tagTitle(playerTitle, label, spoilerOn);
     }
 
     const remaining = player.querySelector(".player-time-remaining");
@@ -646,16 +581,12 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
   }
 
   function applyPlaceholders() {
-    const titles = document.querySelectorAll(
-      '[data-sfn="track-title"], .sfn-track-title'
-    );
-    titles.forEach((el, index) => {
-      const n = el.getAttribute("data-sfn-track-index") || String(index + 1);
-      const placeholder = `Track ${n}`;
-      if (el.getAttribute("data-sfn-placeholder") !== placeholder) {
-        el.setAttribute("data-sfn-placeholder", placeholder);
-      }
-    });
+    document
+      .querySelectorAll('[data-sfn="track-title"], .sfn-track-title')
+      .forEach((el, index) => {
+        const n = el.getAttribute("data-sfn-track-index") || String(index + 1);
+        setAttr(el, "data-sfn-placeholder", `Track ${n}`);
+      });
   }
 
   function applyAppButtonChrome(btn, template) {
@@ -687,13 +618,7 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
   }
 
   function placeToggle(btn) {
-    const template = document.querySelector(
-      ".app-button[class*='_outline_']:not(#" +
-        TOGGLE_ID +
-        "):not(#" +
-        ENABLE_ID +
-        ")"
-    );
+    const template = document.querySelector(OUTLINE_BUTTON);
     const row = document.querySelector(".playback-controls");
 
     if (!template || !row) {
@@ -705,6 +630,11 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
 
     applyAppButtonChrome(btn, template);
     if (btn.parentElement !== row) row.appendChild(btn);
+  }
+
+  function setButtonLabel(btn, label) {
+    const node = btn.querySelector(".button-text") || btn;
+    if (node.textContent !== label) node.textContent = label;
   }
 
   function ensureToggle(spoilerOn) {
@@ -733,12 +663,8 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
     }
 
     placeToggle(btn);
-
-    const labelNode = btn.querySelector(".button-text") || btn;
-    if (labelNode.textContent !== label) labelNode.textContent = label;
-    if (btn.getAttribute("aria-pressed") !== (spoilerOn ? "true" : "false")) {
-      btn.setAttribute("aria-pressed", spoilerOn ? "true" : "false");
-    }
+    setButtonLabel(btn, label);
+    setAttr(btn, "aria-pressed", spoilerOn ? "true" : "false");
     if (btn.title !== title) btn.title = title;
   }
 
@@ -846,8 +772,7 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
 
     const immediate =
       previewCover ||
-      document.documentElement.getAttribute("data-sfn-surface") ===
-        "unrecognized";
+      document.documentElement.getAttribute("data-sfn-surface") === "unrecognized";
     if (immediate) {
       showFailCover();
       return;
@@ -878,8 +803,7 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
       });
     }
     placeToggle(btn);
-    const labelNode = btn.querySelector(".button-text") || btn;
-    if (labelNode.textContent !== "Turn mask on") labelNode.textContent = "Turn mask on";
+    setButtonLabel(btn, "Turn mask on");
   }
 
   function currentSpoilerOn() {
@@ -892,42 +816,34 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
     applyState(currentSpoilerOn());
   }
 
+  function paint(spoilerOn, scope) {
+    markLiveSurfaces(spoilerOn, scope === "player-show");
+    applyPlaceholders();
+    syncMediaSession(spoilerOn);
+    ensureToggle(spoilerOn);
+    ensureEnableToggle();
+    ensureFailCover();
+  }
+
   function applyState(spoilerOn) {
     applying = true;
     try {
-      document.documentElement.setAttribute(
-        "data-sfn-preview",
-        previewCover ? "on" : "off"
-      );
+      const root = document.documentElement;
+      setAttr(root, "data-sfn-preview", previewCover ? "on" : "off");
       if (!enabled) {
-        document.documentElement.setAttribute("data-sfn-enabled", "off");
-        document.documentElement.setAttribute("data-sfn-spoiler", "off");
-        document.documentElement.setAttribute("data-sfn-scope", detectScope());
-        removeFailCover();
+        setAttr(root, "data-sfn-enabled", "off");
+        setAttr(root, "data-sfn-spoiler", "off");
+        publishScope();
         document.getElementById(TOGGLE_ID)?.remove();
         ensureEnableToggle();
+        ensureFailCover();
         return;
       }
-      ensureEnableToggle();
-      document.documentElement.setAttribute("data-sfn-enabled", "on");
-      const scope = detectScope();
-      const nextSpoiler = spoilerOn ? "on" : "off";
-      if (document.documentElement.getAttribute("data-sfn-scope") !== scope) {
-        document.documentElement.setAttribute("data-sfn-scope", scope);
-      }
-      if (
-        document.documentElement.getAttribute("data-sfn-spoiler") !==
-        nextSpoiler
-      ) {
-        document.documentElement.setAttribute("data-sfn-spoiler", nextSpoiler);
-      }
-      markLiveSurfaces(spoilerOn);
-      applyPlaceholders();
-      syncMediaSession(spoilerOn);
-      ensureToggle(spoilerOn);
-      ensureFailCover();
+      setAttr(root, "data-sfn-enabled", "on");
+      setAttr(root, "data-sfn-spoiler", spoilerOn ? "on" : "off");
+      paint(spoilerOn, publishScope());
     } finally {
-      // Release after microtasks so our own DOM writes are ignored by the observer.
+      // Will drop the flag after microtasks so the observer will ignore these DOM writes.
       queueMicrotask(() => {
         applying = false;
       });
@@ -940,24 +856,20 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
       if (applying || scheduled) return;
       scheduled = true;
       queueMicrotask(() => {
-        scheduled = false;
-        if (applying) return;
-        if (!enabled) {
-          ensureEnableToggle();
+        if (applying) {
+          scheduled = false;
           return;
         }
-        const spoilerOn =
-          document.documentElement.getAttribute("data-sfn-spoiler") !== "off";
-        markLiveSurfaces(spoilerOn);
-        applyPlaceholders();
-        const scope = detectScope();
-        if (document.documentElement.getAttribute("data-sfn-scope") !== scope) {
-          document.documentElement.setAttribute("data-sfn-scope", scope);
+        // Will ignore DOM writes from this pass. A later page change will schedule another.
+        try {
+          if (!enabled) {
+            ensureEnableToggle();
+            return;
+          }
+          paint(currentSpoilerOn(), publishScope());
+        } finally {
+          scheduled = false;
         }
-        ensureToggle(spoilerOn);
-        ensureEnableToggle();
-        ensureFailCover();
-        syncMediaSession(spoilerOn);
       });
     });
     observer.observe(document.documentElement, {
@@ -1000,7 +912,6 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
   );
 
   function boot() {
-    installStyle();
     applyState(readBool(STORAGE_KEY, DEFAULT_SPOILER_ON));
   }
 
@@ -1018,14 +929,12 @@ html[data-sfn-scope="out-of-scope"] #sfn-reveal-toggle {
     }
     setInterval(() => {
       if (!enabled) return;
-      const spoilerOn =
-        document.documentElement.getAttribute("data-sfn-spoiler") !== "off";
-      syncMediaSession(spoilerOn);
+      syncMediaSession(currentSpoilerOn());
     }, 1000);
   }
 
-  // At document-start the root element may not exist yet. Wait for it,
-  // then mask as the rest of the page is parsed.
+  // The root will sometimes be missing at document-start.
+  // Will wait for it, then will mask as the page parses.
   if (document.documentElement) {
     begin();
   } else {
